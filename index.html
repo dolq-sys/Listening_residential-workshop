@@ -166,6 +166,12 @@ select{font:inherit;padding:5px 10px;border:2px solid #cbd5e1;border-radius:10px
 .warn{font-size:26px;font-weight:800;color:#d33;margin:10px 0 18px}
 table.sum{border-collapse:collapse;margin:16px auto;font-size:21px}table.sum td{padding:8px 22px;border-bottom:1px solid var(--line)}
 @media (max-width:900px){.vgrid,.split,.dnd{grid-template-columns:1fr}.fgrid{grid-template-columns:repeat(2,1fr)}.box{grid-template-columns:1fr}}
+
+/* keyword highlighter */
+.sk.hlb{display:inline-flex;align-items:center;gap:6px}.sk.hlb.on{background:#ffc800;color:#5c4300}
+#test.hl-on{cursor:text}#test.hl-on .paper{outline:3px dashed #ffe680;outline-offset:2px}
+mark.hl{background:#fff1a8;border-radius:4px;padding:0 1px;box-shadow:0 2px 0 #ffd84d;color:inherit}
+#test.hl-on mark.hl{cursor:pointer}
 </style></head><body>
 <div id="top"><span class="ttl">Listening Test 40</span><div id="steps"></div><span id="where"></span><span id="stars"></span></div>
 <main></main><div id="nav"><button class="btn" id="next" disabled>Next</button></div>
@@ -564,7 +570,7 @@ But not everyone shares the excitement over Jatropha, nor other biofuels. In Wes
 /* Shared renderer for the while-listening test (used by the homework and by the teacher review page) */
 const G=(n)=>`<span class="qwrap" data-q="${n}"><b class="qn">${n}</b><input class="gap" data-q="${n}" autocomplete="off" autocapitalize="off" spellcheck="false"><span class="mark"></span><button class="hp" data-q="${n}" title="Listen again" hidden>${HP_ICON}</button></span>`;
 const HP_ICON=`<svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 14v-2a8 8 0 0 1 16 0v2" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/><rect x="3" y="13" width="5" height="8" rx="2" fill="currentColor"/><rect x="16" y="13" width="5" height="8" rx="2" fill="currentColor"/></svg>`;
-function mcqHTML(q){return `<div class="mcq" data-q="${q.id}"><div class="stem"><b class="qn">${q.id}</b> ${q.stem}<span class="mark"></span><button class="hp" data-q="${q.id}" title="Listen again" hidden>${HP_ICON}</button></div>${q.opts.map((o,i)=>{const L='ABC'[i];return `<label class="opt"><input type="radio" name="q${q.id}" value="${L}" data-q="${q.id}"><span class="let">${L}</span><span>${o}</span></label>`}).join('')}</div>`}
+function mcqHTML(q){return `<div class="mcq" data-q="${q.id}"><div class="stem"><b class="qn">${q.id}</b> <span>${q.stem}</span><span class="mark"></span><button class="hp" data-q="${q.id}" title="Listen again" hidden>${HP_ICON}</button></div>${q.opts.map((o,i)=>{const L='ABC'[i];return `<label class="opt"><input type="radio" name="q${q.id}" value="${L}" data-q="${q.id}"><span class="let">${L}</span><span>${o}</span></label>`}).join('')}</div>`}
 function partHTML(p){
  const qs=Q.filter(q=>q.p===p);
  if(p===1) return `<div class="qset">Questions 1–10</div><p class="instr">Complete the form below.<br>Write <b>ONE WORD AND/OR A NUMBER</b> for each answer.</p>
@@ -721,7 +727,7 @@ R.flip=(m,p)=>{const vs=shuffle(vocabOf(p));const seen=new Set();
 /* ---- While ---- */
 R.while=(m,p)=>{const [a,b]=PART_AUDIO[p];const qs=Q.filter(q=>q.p===p);
  m.innerHTML=`<div class="player"><button class="pp" id="pp">${PLAY}</button><button class="sk" id="rw">−5s</button><button class="sk" id="ff">+5s</button><div class="bar" id="bar"><i></i></div><span class="tm" id="tm">0:00 / ${fmt(b-a)}</span>
- <select id="spd"><option value="1">1×</option><option value="0.9">0.9×</option><option value="0.8">0.8×</option></select></div>
+ <button class="sk hlb" id="hlb" title="Highlighter">${PEN} Highlight</button><button class="sk" id="hlc" title="Clear highlights" hidden>Clear</button><select id="spd"><option value="1">1×</option><option value="0.9">0.9×</option><option value="0.8">0.8×</option></select></div>
  <div id="test">${partHTML(p)}</div><div class="scorebar" id="sb"><button class="btn" id="chk" disabled>Check my answers</button><span id="sbt" class="lead">Answer all ${qs.length} questions to check.</span></div>`;
  const T=$('#test');let pos=a;
  const upd=()=>{const t=Math.min(Math.max(AU.currentTime,a),b);$('#bar i').style.width=((t-a)/(b-a)*100)+'%';$('#tm').textContent=`${fmt(t-a)} / ${fmt(b-a)}`;$('#pp').innerHTML=AU.paused?PLAY:PAUSE};
@@ -731,7 +737,7 @@ R.while=(m,p)=>{const [a,b]=PART_AUDIO[p];const qs=Q.filter(q=>q.p===p);
  $('#spd').onchange=()=>AU.playbackRate=+$('#spd').value;
  $('#bar').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();pos=a+(e.clientX-r.left)/r.width*(b-a);AU.currentTime=pos;upd()};
  AU.currentTime=a;
- initDnD(T);qs.forEach(q=>{if(S.ans[q.id])writeAns(T,q.id,S.ans[q.id])});
+ initDnD(T);initHL(T,$('#hlb'),$('#hlc'));qs.forEach(q=>{if(S.ans[q.id])writeAns(T,q.id,S.ans[q.id])});
  const allDone=()=>qs.every(q=>readAns(T,q.id)!=='');
  const onChange=()=>{qs.forEach(q=>S.ans[q.id]=readAns(T,q.id));$('#chk').disabled=!allDone();if(!S.checks[p])$('#sbt').textContent=allDone()?'Ready! Check your answers.':`Answer all ${qs.length} questions to check.`};
  T.addEventListener('input',onChange);T.addEventListener('change',e=>{if(e.target.type==='radio')SFX.click();onChange()});onChange();
@@ -741,6 +747,21 @@ R.while=(m,p)=>{const [a,b]=PART_AUDIO[p];const qs=Q.filter(q=>q.p===p);
   $('#sbt').innerHTML=`Your score: <span class="big">${sc}/${qs.length}</span> &nbsp; Wrong answers? Click the headphones to listen again and correct them.`;
   $('#chk').textContent='Check again';sc>=qs.length*.8?SFX.win():SFX.tingting();setNext(true,'Next')};
  T.addEventListener('click',e=>{const h=e.target.closest('.hp');if(!h)return;e.preventDefault();hpPlay(h)})};
+const PEN=`<svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 21l1.5-5L15 5.5l3.5 3.5L8 19.5z" fill="currentColor"/><path d="M16.5 4l3.5 3.5 1-1a1.4 1.4 0 0 0 0-2l-1.5-1.5a1.4 1.4 0 0 0-2 0z" fill="currentColor"/></svg>`;
+function initHL(T,btn,clr){let on=false,skipClick=false;
+ const set=v=>{on=v;btn.classList.toggle('on',on);T.classList.toggle('hl-on',on);clr.hidden=!T.querySelector('mark.hl')};
+ btn.onclick=()=>{SFX.click();set(!on)};
+ const unwrap=m=>{const p=m.parentNode;while(m.firstChild)p.insertBefore(m.firstChild,m);p.removeChild(m);p.normalize()};
+ clr.onclick=()=>{T.querySelectorAll('mark.hl').forEach(unwrap);SFX.pop();set(on)};
+ T.addEventListener('mouseup',()=>{if(!on)return;const sel=window.getSelection();if(!sel.rangeCount||sel.isCollapsed)return;const r=sel.getRangeAt(0);if(!T.contains(r.commonAncestorContainer))return;
+  const root=r.commonAncestorContainer.nodeType===3?r.commonAncestorContainer.parentNode:r.commonAncestorContainer;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const nodes=[];
+  while(w.nextNode()){const n=w.currentNode;if(!r.intersectsNode(n)||!n.nodeValue.trim())continue;if(n.parentElement.closest('svg,button,select,.qn,mark.hl,.mark,.dcard'))continue;nodes.push(n)}
+  const sc=r.startContainer,ec=r.endContainer;let so=r.startOffset,eo=r.endOffset;const L=/[\p{L}\p{N}'’-]/u;if(sc.nodeType===3)while(so>0&&L.test(sc.nodeValue[so-1]))so--;if(ec.nodeType===3)while(eo<ec.nodeValue.length&&L.test(ec.nodeValue[eo]))eo++;
+  nodes.forEach(n=>{let s=0,e=n.nodeValue.length;if(n===sc)s=so;if(n===ec)e=eo;if(e<=s)return;
+   const mid=n.splitText(s);mid.splitText(e-s);const m=document.createElement('mark');m.className='hl';mid.parentNode.insertBefore(m,mid);m.appendChild(mid)});
+  sel.removeAllRanges();if(nodes.length){SFX.pop();skipClick=true;clr.hidden=false;setTimeout(()=>skipClick=false,0)}});
+ T.addEventListener('click',e=>{if(skipClick){e.preventDefault();e.stopPropagation();skipClick=false;return}const m=e.target.closest('mark.hl');if(on&&m){e.preventDefault();e.stopPropagation();unwrap(m);SFX.click();clr.hidden=!T.querySelector('mark.hl')}},true);
+}
 function hpPlay(h){const q=+h.dataset.q;const [x,y]=EXCERPT[q];$$('.hp.playing').forEach(z=>z.classList.remove('playing'));h.classList.add('playing');AU.playbackRate=1;playRange(x,y,()=>h.classList.remove('playing'))}
 const PLAY=`<svg viewBox="0 0 24 24" width="26"><path d="M8 5v14l11-7z" fill="#fff"/></svg>`,PAUSE=`<svg viewBox="0 0 24 24" width="26"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff"/></svg>`;
 /* ---- Post 1: match ---- */
